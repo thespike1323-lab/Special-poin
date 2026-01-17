@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPGame</title>
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background:#111;
+  color:#fff;
+  margin:0;
+  padding:10px;
+}
+h2{margin:5px 0}
+button{
+  width:100%;
+  padding:14px;
+  margin:6px 0;
+  font-size:18px;
+  border:none;
+  border-radius:8px;
+}
+.menu button{background:#2a2a2a;color:#fff}
+.shop button{background:#333}
+.team{font-weight:bold}
+#log{min-height:60px;margin-top:10px}
+.progress{
+  width:100%;
+  background:#333;
+  border-radius:10px;
+  overflow:hidden;
+}
+.bar{
+  height:20px;
+  width:0%;
+  background:lime;
+}
+</style>
+</head>
+<body>
+
+<h2>🎮 SPGAME</h2>
+<div id="status"></div>
+
+<div class="menu">
+  <button onclick="gambling()">🎰 Gambling</button>
+  <button onclick="miner()">⛏️ Miner</button>
+  <button onclick="shop()">🛒 Shop</button>
+  <button onclick="changeTeam()">🔥 Ganti Tim</button>
+  <button onclick="stat()">📊 Statistik</button>
+</div>
+
+<div id="extra"></div>
+<div id="log"></div>
+
+<script>
+// ================= DATA =================
+let data = JSON.parse(localStorage.getItem("spgame")) || {
+  sp:1000,
+  lucky:0,
+  team:"Api",
+  stats:{gambling:0,jackpot:0,mining:0}
+};
+
+function save(){
+  localStorage.setItem("spgame", JSON.stringify(data));
+  update();
+}
+
+function update(){
+  document.getElementById("status").innerHTML =
+  `SP: ${data.sp} | Lucky: ${data.lucky}/1000 | Tim: <span class="team">${data.team}</span>`;
+}
+update();
+
+// ================= GAMBLING =================
+function gambling(){
+  let cost = data.team==="Bumi"?5:10;
+  if(data.sp < cost){log("SP tidak cukup");return;}
+
+  data.sp -= cost;
+  data.stats.gambling++;
+
+  let chance = Math.min(8 + Math.sqrt(data.lucky) + (data.team==="Cahaya"?10:0), 80);
+
+  let nums = [];
+  for(let i=0;i<3;i++){
+    nums.push(Math.random()*100 < chance ? 7 : Math.floor(Math.random()*10));
+  }
+
+  if(nums[0]==7 && nums[1]==7 && nums[2]==7){
+    let reward = 100 + (data.team==="Api"?50:0);
+    data.sp += reward;
+    data.stats.jackpot++;
+    log("🎉 JACKPOT 777! +"+reward+" SP");
+  }else{
+    log("Hasil: "+nums.join(" "));
+  }
+  save();
+}
+
+// ================= MINER =================
+function miner(){
+  document.getElementById("extra").innerHTML = `
+  <p>Menambang...</p>
+  <div class="progress"><div class="bar" id="bar"></div></div>`;
+  let p=0;
+  let int=setInterval(()=>{
+    p+=5;
+    document.getElementById("bar").style.width=p+"%";
+    if(p>=100){
+      clearInterval(int);
+      data.sp+=15;
+      data.stats.mining++;
+      log("⛏️ Mining selesai +15 SP");
+      document.getElementById("extra").innerHTML="";
+      save();
+    }
+  },100);
+}
+
+// ================= SHOP =================
+function shop(){
+  document.getElementById("extra").innerHTML=`
+  <div class="shop">
+    <button onclick="buy(1000,10)">Potion Crystal (+10%)</button>
+    <button onclick="buy(5000,50)">Potion Magma (+50%)</button>
+    <button onclick="buy(10000,100)">Potion Max (+100%)</button>
+  </div>`;
+}
+
+function buy(cost,plus){
+  if(data.sp<cost){log("SP tidak cukup");return;}
+  if(data.lucky>=1000){log("Lucky sudah max");return;}
+  data.sp-=cost;
+  data.lucky=Math.min(1000,data.lucky+plus*10);
+  log("Lucky +"+plus+"%");
+  save();
+}
+
+// ================= TEAM =================
+function changeTeam(){
+  data.team = data.team==="Api"?"Cahaya":data.team==="Cahaya"?"Bumi":"Api";
+  log("Tim diganti ke "+data.team);
+  save();
+}
+
+// ================= STAT =================
+function stat(){
+  log(
+    `Gambling: ${data.stats.gambling}<br>
+     Jackpot: ${data.stats.jackpot}<br>
+     Mining: ${data.stats.mining}`
+  );
+}
+
+// ================= LOG =================
+function log(t){
+  document.getElementById("log").innerHTML=t;
+}
+</script>
+
+</body>
+</html>
